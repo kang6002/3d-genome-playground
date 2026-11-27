@@ -4,8 +4,6 @@ An interactive, in-browser simulation of cohesin loop extrusion with CTCF barrie
 Edit CTCF sites and watch loops, a 3D chain and the contact map respond live.
 It is plain HTML, CSS and JavaScript, with no build step.
 
-**Status: all five steps done** (1D extrusion, 3D chain, contact map, presets, polish).
-
 ## Using it
 
 - **CTCF sites** on the track: *click* to flip, *drag* to move, *shift-click* to add,

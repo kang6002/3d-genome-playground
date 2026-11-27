@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Playground Tests</title>
+  <style>
+    body { font: 14px/1.5 system-ui, sans-serif; margin: 24px; color: #222; }
+    h1 { font-size: 18px; }
+    #summary { font-weight: 600; margin: 8px 0 16px; }
+    .row { padding: 4px 8px; border-radius: 4px; margin: 2px 0; }
+    .pass { background: #e6f4ea; }
+    .fail { background: #fde8e8; }
+    .detail { color: #666; font-size: 12px; margin-left: 8px; }
+  </style>
+</head>
+<body>
+  <h1>Physics invariant tests</h1>
+  <div id="summary">running…</div>
+  <div id="results"></div>
+
+  <script type="module">
+    import { runAll } from './tests/tests.js';
+
+    const results = document.getElementById('results');
+    function log(name, ok, detail) {
+      const div = document.createElement('div');
+      div.className = 'row ' + (ok ? 'pass' : 'fail');
+      div.innerHTML = `${ok ? '✅' : '❌'} ${name}<span class="detail">${detail}</span>`;
+      results.appendChild(div);
+    }
+    const { passed, total } = await runAll(log);   // top-level await works in modules
+    document.getElementById('summary').textContent =
+      `${passed} / ${total} passed` + (passed === total ? ' 🎉' : '');
+  </script>
+</body>
+</html>

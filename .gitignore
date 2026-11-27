@@ -1,1 +1,5 @@
 .DS_Store
+# Python helper: virtualenv and downloaded datasets stay out of git
+tools/.venv/
+tools/data/
+__pycache__/

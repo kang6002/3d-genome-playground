@@ -34,6 +34,47 @@ ES modules and Web Workers don't load from `file://`, so you need a local web se
 Any static server works too, for example `python3 -m http.server` in this folder, then
 open http://localhost:8000.
 
+## Compare with real Micro-C (optional Python helper)
+
+The bottom of the page shows the simulated map **side by side with a real Micro-C
+region**, together with:
+
+- a similarity score: the Pearson correlation of log obs/exp over 10–500 kb, where
+  1 means identical patterns and 0 means unrelated;
+- both P(s) curves;
+- a button that loads the region's **real CTCF motifs** (with their orientation) into
+  the simulation. A slider sets the minimum motif score.
+
+Two regions are already exported in `data/`:
+
+| file | region | real CTCF motifs used (score ≥ 8) | similarity with real sites |
+|---|---|---|---|
+| `HFF_MicroC_chr2_19.2-20.2Mb.json` | chr2:19.2–20.2 Mb, one large domain with clear dots | 14 | r ≈ 0.27 |
+| `HFF_MicroC_chr17_41.4-42.4Mb.json` | chr17:41.4–42.4 Mb, nested domains | 25 | r ≈ 0.43 |
+
+With the "Two TADs" preset instead of the real sites, the chr2 similarity is about
+−0.1, so the real CTCF positions are what produce the match.
+
+To export another region, set up the helper once and then run it:
+
+```bash
+python3 -m venv tools/.venv
+tools/.venv/bin/pip install -r tools/requirements.txt
+tools/.venv/bin/python -I tools/export_region.py --region chr17:10,200,000-11,200,000
+```
+
+It downloads the cooltools example data the first time (about 150 MB, cached in
+`tools/data/`, which git ignores). It then writes `data/HFF_MicroC_<region>.json` and
+adds the file to `data/index.json`, which the page reads at start-up.
+
+- **Data:** HFF Micro-C (Krietenstein et al. 2020, hg38, chr2 and chr17 only). CTCF
+  motifs come from ENCODE CTCF ChIP-seq peaks (ENCSR000DWQ), scanned with JASPAR
+  MA0139, which gives each site's orientation.
+- **Resolution:** the example file has no 5 kb resolution, so the 5 kb map is the mean
+  of 5×5 blocks of the balanced 1 kb map. This is close to balancing at 5 kb, but not
+  identical.
+- **Region size:** regions must be 1 Mb (200 bins of 5 kb) to match the playground.
+
 ## The model
 
 The fiber is a row of N = 400 monomers, at 2.5 kb each, so 1 Mb in total. Each
@@ -141,6 +182,10 @@ the inversion raises it by about 1.8–2× while halving enhancer ↔ Gene B con
 | `js/mapview.js` | draws the contact map (contacts or obs/exp), P(s) and the virtual 4C plot |
 | `js/presets.js` | preset layouts and parameters; `invert()` / `deleteSites()` helpers |
 | `js/readout.js` | enhancer–gene contact readout under the map |
+| `js/realdata.js` | loads exported real regions; NaN-aware binning, P(s) and map similarity |
+| `js/compare.js` | the "Compare with real Micro-C" panel |
+| `tools/export_region.py` | Python helper: real Micro-C region + CTCF motifs → `data/*.json` |
+| `data/` | exported real regions and `index.json` (the list the page reads) |
 | `js/extrusion.js` | the 1D simulation (no drawing, so it can be tested on its own) |
 | `js/polymer.js` | the 3D Brownian-dynamics engine (Float32Array, cell list) |
 | `js/view3d.js` | three.js scene: rainbow beads, CTCF markers, cohesin rings |

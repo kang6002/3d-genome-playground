@@ -128,12 +128,12 @@ export class ContactMapView {
 }
 
 /** log10 of the contact probability. Pixels with no contacts yet get the lowest value
- *  seen (drawn white) rather than "no data". */
+ *  seen (drawn white); NaN pixels (masked bins in real data) stay NaN (drawn grey). */
 function logContacts(map) {
   const out = new Float32Array(map.length);
   let min = 0;
   for (let k = 0; k < map.length; k++) if (map[k] > 0) min = Math.min(min, Math.log10(map[k]));
-  for (let k = 0; k < map.length; k++) out[k] = map[k] > 0 ? Math.log10(map[k]) : min;
+  for (let k = 0; k < map.length; k++) out[k] = Number.isNaN(map[k]) ? NaN : map[k] > 0 ? Math.log10(map[k]) : min;
   return out;
 }
 
@@ -153,9 +153,12 @@ function robustRange(values, B) {
 function obsOverExp(map, B) {
   const out = new Float32Array(B * B).fill(NaN);
   for (let d = 1; d < B; d++) {
-    let sum = 0;
-    for (let a = 0; a + d < B; a++) sum += map[a * B + a + d];
-    const mean = sum / (B - d);
+    let sum = 0, cnt = 0;
+    for (let a = 0; a + d < B; a++) {
+      const v = map[a * B + a + d];
+      if (Number.isFinite(v)) { sum += v; cnt++; }
+    }
+    const mean = sum / cnt;
     if (!(mean > 0)) continue;
     for (let a = 0; a + d < B; a++) {
       const v = map[a * B + a + d];

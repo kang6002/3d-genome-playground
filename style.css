@@ -68,7 +68,16 @@ main {
 .buttons.small { margin: 0 0 6px; }
 .buttons.small button { padding: 2px 8px; font-size: 12px; white-space: nowrap; }
 
-#ps, #v4c {
+/* comparison with real data */
+.compare { border-top: 1px solid var(--border); padding-top: 8px; margin-top: 6px; }
+.compare h2 { font-size: 15px; margin: 4px 0; }
+.real-info { font-size: 12px; margin-bottom: 8px; }
+.cmp-map { width: 100%; aspect-ratio: 1 / 1; max-height: 440px; display: block; }
+.cmp-score { font-size: 13px; margin: 4px 0 10px; }
+.cmp-controls button { margin-bottom: 10px; }
+#real-select { font: inherit; font-size: 12px; }
+
+#ps, #v4c, #cmp-ps {
   width: 100%;
   height: 220px;
   background: var(--panel);

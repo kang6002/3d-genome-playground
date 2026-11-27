@@ -1,0 +1,6 @@
+# Only for tools/export_region.py (the web app itself needs no Python).
+cooler>=0.10
+cooltools>=0.7
+bioframe>=0.7
+numpy
+pandas<3   # cooltools 0.7 uses Series[int] positional indexing, removed in pandas 3

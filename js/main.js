@@ -14,6 +14,7 @@ import { ContactMapView, ScalingPlot, Virtual4CPlot } from './mapview.js';
 import { buildSliders, button, section } from './ui.js';
 import { PRESET_GROUPS, PRESETS } from './presets.js';
 import { readoutHtml, contactAt } from './readout.js';
+import { ComparePanel } from './compare.js';
 
 // ------------------------------------------------------------------ settings
 // 200 beads × 5 kb = 1 Mb. Fewer, larger beads keep the 3D simulation fast.
@@ -24,6 +25,8 @@ const toMon = (kb) => Math.min(N - 1, Math.max(0, Math.round(kb2mon(kb))));
 
 // Starting values; the "Two TADs" preset is applied right after start-up.
 const EXTRUSION = { nCohesins: 7, processivity: kb2mon(200), capture: 0.9, release: 0.005 };
+
+let compare = null;                        // the real-data comparison panel (created further down)
 
 const state = {
   running: true,
@@ -118,6 +121,7 @@ function onMap(msg) {
     psPlot.draw(msg.ps);
     drawV4C(msg);
   }
+  if (msg.source === 'population') compare?.onSimMap(msg, mapView.mode, state.sites);
   if (msg.source === 'population' && state.preset) {
     const p = state.preset;
     const ref = p.group ? (state.reference[p.group] ??= {}) : null;   // ??= : assign if missing
@@ -371,8 +375,12 @@ document.addEventListener('visibilitychange', () => {
 
 applyPreset(PRESETS['two-tads']);
 
+// Real-data comparison (only shows anything after tools/export_region.py has been run).
+compare = new ComparePanel({ n: N, kbPerMonomer: KB, onUseSites: (p) => applyPreset(p) });
+compare.init();
+
 // Debug handle: type `playground` in the browser's DevTools console (⌥⌘I) to inspect.
-window.playground = { state, simWorker, popWorker, send, track, view3d, mapView, psPlot, v4c, applyPreset, PRESETS };
+window.playground = { state, simWorker, popWorker, send, track, view3d, mapView, psPlot, v4c, applyPreset, PRESETS, compare };
 
 // ------------------------------------------------------------------ animation loop
 // requestAnimationFrame(fn) asks the browser to call fn before the next repaint

@@ -74,6 +74,34 @@
           <canvas id="v4c" hidden></canvas>
         </div>
       </div>
+
+      <!-- shown once tools/export_region.py has exported at least one real region -->
+      <section id="compare" class="compare" hidden>
+        <h2>Compare with real Micro-C</h2>
+        <div id="real-info" class="real-info"></div>
+        <div class="cmp-body">
+          <div class="row">
+            <div class="card">
+              <div class="label"><b>Simulation</b>: population average, in the same view mode as above (contacts or obs/exp).</div>
+              <canvas id="cmp-sim" class="cmp-map"></canvas>
+            </div>
+            <div class="card">
+              <div class="label"><b>Real</b>: <select id="real-select"></select> Ticks mark CTCF motifs (▶ red, ◀ blue).</div>
+              <canvas id="cmp-real" class="cmp-map"></canvas>
+            </div>
+          </div>
+          <div class="row">
+            <div class="card">
+              <div id="cmp-score" class="cmp-score"></div>
+              <div id="cmp-controls" class="cmp-controls"></div>
+            </div>
+            <div class="card">
+              <div class="label">P(s): red = simulation, grey = real data (scaled to match at 10 kb).</div>
+              <canvas id="cmp-ps"></canvas>
+            </div>
+          </div>
+        </div>
+      </section>
     </section>
 
     <aside class="panel">

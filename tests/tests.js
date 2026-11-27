@@ -8,6 +8,7 @@ import { makeRng } from '../js/rng.js';
 import { Polymer } from '../js/polymer.js';
 import { Population, loopDistance, addLoopContacts, scalingOf } from '../js/population.js';
 import { PRESETS, PRESET_GROUPS, invert, deleteSites } from '../js/presets.js';
+import { upperToFull, binNan, scalingNan, compareMaps, pearson } from '../js/realdata.js';
 
 const tests = [];
 const test = (name, fn) => tests.push({ name, fn });
@@ -437,6 +438,39 @@ test('presets: limb deletion and inversion raise enhancer ↔ Gene A contact (po
   assert(delA > 1.2 * wtA, `deletion: E↔A ${(delA / wtA).toFixed(2)}× WT, expected > 1.2×`);
   assert(invA > 1.4 * wtA, `inversion: E↔A ${(invA / wtA).toFixed(2)}× WT, expected > 1.4×`);
   assert(invB < 0.75 * wtB, `inversion: E↔B ${(invB / wtB).toFixed(2)}× WT, expected < 0.75×`);
+});
+
+// ------------------------------------------------------------------ real data helpers
+
+test('real data: upper triangle → full symmetric matrix, null → NaN', () => {
+  // 3×3: upper = [m00, m01, m02, m11, m12, m22]
+  const m = upperToFull([1, 2, null, 4, 5, 6], 3);
+  const expected = [1, 2, NaN, 2, 4, 5, NaN, 5, 6];
+  expected.forEach((v, k) => assert(Number.isNaN(v) ? Number.isNaN(m[k]) : m[k] === v, `entry ${k}: ${m[k]} ≠ ${v}`));
+});
+
+test('real data: NaN-aware binning and P(s) skip masked pixels', () => {
+  const m = upperToFull([1, 2, 3, 4, 5, NaN, 7, 8, 9, 10].map((v) => (Number.isNaN(v) ? null : v)), 4);
+  const b = binNan(m, 4, 2);
+  // upper = m00 m01 m02 m03 | m11 m12 m13 | m22 m23 | m33  →  the NaN is m12
+  close(b[1], (3 + 4 + 7) / 3, 1e-6, 'block (rows 0–1 × cols 2–3) = mean of m02, m03, m13 without m12');
+  const P = scalingNan(m, 4);
+  close(P[1], (2 + 9) / 2, 1e-6, 'P(1) = mean of m01, m23, skipping the NaN m12');
+  close(P[2], (3 + 7) / 2, 1e-6, 'P(2) = mean of m02, m13');
+});
+
+test('real data: map similarity is 1 for identical patterns and ~0 for unrelated ones', () => {
+  const pop = new Population({ n: 100, replicas: 50, extrusion: { nCohesins: 5, processivity: 20, capture: 0.9, release: 0.005 },
+    sites: [{ pos: 20, orient: '>' }, { pos: 60, orient: '<' }], rng: makeRng(4) });
+  pop.step(300);
+  const a = pop.contactMap();
+  close(compareMaps(a, a, 100, 2, 50), 1, 1e-6, 'r(self)');
+  // same decay but random pattern → near zero correlation
+  const rng = makeRng(5), noise = new Float32Array(a.length);
+  for (let i = 0; i < 100; i++) for (let j = i; j < 100; j++) noise[i * 100 + j] = noise[j * 100 + i] = (j - i + 1) ** -1.5 * (0.5 + rng());
+  const r = compareMaps(a, noise, 100, 2, 50);
+  assert(Math.abs(r) < 0.15, `unrelated maps should give r ≈ 0, got ${r.toFixed(3)}`);
+  close(pearson([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], [2, 4, 6, 8, 10, 12, 14, 16, 18, 20]), 1, 1e-12, 'pearson of a line');
 });
 
 // ------------------------------------------------------------------ runner

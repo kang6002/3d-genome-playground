@@ -28,17 +28,17 @@ export function readoutHtml(msg, preset, pairs, ref) {
     if (r0) {
       const fold = v / r0;
       const cls = fold > 1.15 ? 'up' : fold < 0.87 ? 'down' : '';
-      change = ` <b class="${cls}">${fold.toFixed(1)}× wild type</b>`;
+      const arrow = cls === 'up' ? '▲ ' : cls === 'down' ? '▼ ' : '';   // only for real changes
+      change = ` <b class="${cls}">${arrow}${fold.toFixed(1)}× healthy</b>`;
     }
     return `<div class="readout-row">
       <span class="readout-label">${k + 1}. ${r.label}</span>
       <span class="bar"><span style="width:${width}%"></span></span>
-      <span class="readout-value">P = ${(100 * v).toFixed(2)}%${change}</span>
+      <span class="readout-value">${(100 * v).toFixed(2)}%${change}</span>
     </div>`;
   });
   const hint = preset.group && !preset.reference && ref && !Object.keys(ref).length
-    ? '<div class="muted">Load "Wild type" first to compare against it.</div>' : '';
-  return `<div class="muted">Contact probability P in the population map (circled numbers; neighbouring ` +
-    `monomers = 100%). Like a 4C measurement it's the raw frequency, so moving two loci closer also raises it.</div>` +
+    ? '<div class="muted">Open “Wild type” first to compare against the healthy case.</div>' : '';
+  return `<div class="muted">How often each pair touches (circled on the map; direct neighbours on the DNA = 100%):</div>` +
     rows.join('') + hint;
 }

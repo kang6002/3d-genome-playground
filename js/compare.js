@@ -32,10 +32,11 @@ export class ComparePanel {
 
     this.select.addEventListener('change', () => this.load(this.select.value));
     const controls = document.getElementById('cmp-controls');
-    button(controls, 'Use these CTCF sites in the simulation', () => this.useSites());
+    button(controls, '🧬 Use the real CTCF sites in the simulation', () => this.useSites(), 'primary');
     this.controls = buildSliders(controls, [{
-      id: 'minScore', label: 'CTCF motif score ≥', min: 0, max: 14, step: 1, value: this.minScore,
-      format: (v) => `${v}  (${this.real ? this.sites().length : '–'} motifs; weaker motifs have less reliable orientation)`,
+      id: 'minScore', label: 'Only confident CTCF sites', sci: 'motif score ≥', min: 0, max: 14, step: 1, value: this.minScore,
+      tip: 'Each real CTCF site has a motif score: how well its DNA letters match the CTCF pattern. Weak matches have an unreliable arrow direction, so we skip them by default.',
+      format: (v) => `score ≥ ${v}: ${this.real ? this.sites().length : '–'} sites`,
       onInput: (v) => { this.minScore = v; this.drawReal(); },
     }]);
   }
@@ -70,9 +71,10 @@ export class ComparePanel {
     }
     this.realP = scalingNan(r.map, r.n);
     this.controls.minScore.set(this.minScore);   // refresh "(N motifs)" in the slider label
-    this.info.innerHTML = `${r.region.chrom}:${r.region.start.toLocaleString()}–${r.region.end.toLocaleString()} ` +
-      `(${r.region.assembly}), ${r.binsize / 1000} kb bins. Positions in the playground are offsets from ` +
-      `${(r.region.start / 1e6).toFixed(1)} Mb.<br><span class="muted">${r.source.contacts}. CTCF: ${r.source.ctcf}.</span>`;
+    this.info.innerHTML = `Human chromosome ${r.region.chrom.replace('chr', '')}, ` +
+      `${(r.region.start / 1e6).toFixed(1)}–${(r.region.end / 1e6).toFixed(1)} Mb (${r.region.assembly}); ` +
+      `position 0 on the playground fiber = ${(r.region.start / 1e6).toFixed(1)} Mb.<br>` +
+      `<span style="color:var(--faint)">${r.source.contacts}. CTCF: ${r.source.ctcf}.</span>`;
     this.drawReal();
   }
 
@@ -115,8 +117,9 @@ export class ComparePanel {
       const dMin = Math.max(1, Math.round(10 / (this.kb * msg.bin)));
       const dMax = Math.round(500 / (this.kb * msg.bin));
       const r = compareMaps(msg.map, real, B, dMin, dMax);
-      this.scoreBox.innerHTML = `Similarity: <b>r = ${Number.isFinite(r) ? r.toFixed(2) : '–'}</b> ` +
-        '<span class="muted">(Pearson correlation of log obs/exp, 10–500 kb; 1 = identical patterns, 0 = unrelated)</span>';
+      this.scoreBox.innerHTML = `How similar are the patterns? <b>${Number.isFinite(r) ? r.toFixed(2) : '–'}</b><br>` +
+        '<span class="muted">1 = identical squares and dots, 0 = unrelated (Pearson correlation of observed/expected, 10–500 kb). ' +
+        'Load the real CTCF sites and watch it rise.</span>';
     }
   }
 

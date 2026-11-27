@@ -6,6 +6,7 @@
 //                Removes the strong distance decay so TADs and dots stand out.
 
 import { FWD_COLOR, REV_COLOR } from './track.js';
+import { THEME } from './theme.js';
 
 // ------------------------------------------------------------------ color maps
 // A colormap here is a list of [position 0…1, r, g, b] stops; we precompute 256 colors.
@@ -21,9 +22,12 @@ function makeLut(stops) {
   }
   return lut;
 }
-const FALL = makeLut([[0, 255, 255, 255], [0.2, 255, 240, 170], [0.45, 253, 160, 60],
-  [0.7, 210, 45, 30], [0.88, 110, 0, 20], [1, 30, 0, 5]]);
-const BWR = makeLut([[0, 40, 70, 170], [0.5, 255, 255, 255], [1, 180, 20, 30]]);
+// Dark → bright (similar to the "magma" colormap): rare contacts blend into the dark
+// background, frequent contacts glow. Perceptually ordered, so brighter always means more.
+const MAGMA = makeLut([[0, 11, 15, 23], [0.25, 59, 15, 112], [0.5, 140, 41, 129], [0.7, 222, 73, 104],
+  [0.87, 254, 159, 109], [1, 252, 253, 191]]);
+// Diverging for obs/exp: blue = fewer contacts than expected, dark = as expected, red/orange = more.
+const BWR = makeLut([[0, 79, 163, 255], [0.5, 18, 24, 38], [1, 255, 120, 90]]);
 
 // ------------------------------------------------------------------ contact map
 
@@ -57,14 +61,14 @@ export class ContactMapView {
     const { size: B, map } = msg;
     const img = new ImageData(B, B);
     const values = this.mode === 'obsexp' ? obsOverExp(map, B) : logContacts(map, B);
-    const lut = this.mode === 'obsexp' ? BWR : FALL;
+    const lut = this.mode === 'obsexp' ? BWR : MAGMA;
     const [lo, hi] = this.mode === 'obsexp' ? [-1.5, 1.5] : robustRange(values, B);
     if (this.mode === 'contacts') for (let a = 0; a < B; a++) values[a * B + a] = hi;  // self-contact
     for (let k = 0; k < B * B; k++) {
       const v = values[k];
       const p = 4 * k;
       if (!Number.isFinite(v)) {               // no data: light grey
-        img.data[p] = img.data[p + 1] = img.data[p + 2] = 235; img.data[p + 3] = 255;
+        img.data[p] = 40; img.data[p + 1] = 46; img.data[p + 2] = 58; img.data[p + 3] = 255;   // no data: slate
         continue;
       }
       const t = Math.min(255, Math.max(0, Math.round(((v - lo) / (hi - lo)) * 255)));
@@ -92,15 +96,15 @@ export class ContactMapView {
     }
 
     // circles around the pixels reported in the readout (upper triangle: x = larger position)
-    ctx.font = 'bold 11px system-ui, sans-serif';
+    ctx.font = '600 12px Inter, system-ui, sans-serif';
     ctx.textAlign = 'left';
     this.pairs.forEach((p, k) => {
       const lo = Math.min(p.a, p.b), hi = Math.max(p.a, p.b);
       const px = margin + ((hi + 0.5) / this.n) * side, py = margin + ((lo + 0.5) / this.n) * side;
-      ctx.strokeStyle = '#000';
+      ctx.strokeStyle = '#ffffff';
       ctx.lineWidth = 1.5;
       ctx.beginPath(); ctx.arc(px, py, 7, 0, 2 * Math.PI); ctx.stroke();
-      ctx.fillStyle = '#000';
+      ctx.fillStyle = '#ffffff';
       ctx.fillText(String(k + 1), px + 9, py + 4);
     });
   }
@@ -139,14 +143,16 @@ function logContacts(map) {
 
 /** Color range from the 2nd to the 99.5th percentile of off-diagonal values. */
 function robustRange(values, B) {
+  // Skip the first two diagonals: they are always near 100% and would squash the
+  // interesting range (squares, dots) into a narrow band of colors.
   const v = [];
-  for (let a = 0; a < B; a++) for (let b = a + 1; b < B; b++) {
+  for (let a = 0; a < B; a++) for (let b = a + 2; b < B; b++) {
     const x = values[a * B + b];
     if (Number.isFinite(x)) v.push(x);
   }
   if (v.length < 10) return [-3, 0];
   v.sort((x, y) => x - y);        // JS note: sort() without a function sorts as STRINGS!
-  return [v[Math.floor(0.02 * v.length)], v[Math.floor(0.995 * (v.length - 1))]];
+  return [v[Math.floor(0.05 * v.length)], v[Math.floor(0.995 * (v.length - 1))]];
 }
 
 /** log2(observed / expected), expected = mean of each diagonal. */
@@ -205,9 +211,9 @@ export class ScalingPlot {
     const Y = (p) => T + ((Math.log10(pMax) - Math.log10(p)) / (Math.log10(pMax) - Math.log10(pMin))) * (h - T - Bm);
 
     ctx.clearRect(0, 0, w, h);
-    ctx.font = '10px system-ui, sans-serif';
-    ctx.strokeStyle = '#ddd';
-    ctx.fillStyle = '#888';
+    ctx.font = '11px Inter, system-ui, sans-serif';
+    ctx.strokeStyle = THEME.grid;
+    ctx.fillStyle = THEME.axis;
     ctx.lineWidth = 1;
     // grid + tick labels (genomic distance in kb, probability as powers of ten)
     for (const skb of [2.5, 10, 100, 1000]) {
@@ -231,7 +237,7 @@ export class ScalingPlot {
       const s1 = sMax;
       const p1 = p0 * (s1 / s0) ** slope;
       ctx.setLineDash([4, 4]);
-      ctx.strokeStyle = '#aaa';
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
       ctx.beginPath(); ctx.moveTo(X(s0), Y(p0)); ctx.lineTo(X(s1), Y(Math.max(p1, pMin))); ctx.stroke();
       ctx.setLineDash([]);
       ctx.textAlign = 'left';
@@ -250,8 +256,8 @@ export class ScalingPlot {
       }
       ctx.stroke();
     };
-    if (this.pinned) curve(this.pinned, '#999', 1.5);
-    curve(ps, '#d6452a', 2);
+    if (this.pinned) curve(this.pinned, THEME.ref, 2);
+    curve(ps, THEME.sim, 2.5);
   }
 }
 
@@ -295,11 +301,11 @@ export class Virtual4CPlot {
     const X = (pos) => L + (pos / (n - 1)) * (w - L - R);
     const Y = (p) => T + ((yMax - Math.log10(Math.max(p, 10 ** yMin))) / (yMax - yMin)) * (h - T - Bm);
     ctx.clearRect(0, 0, w, h);
-    ctx.font = '10px system-ui, sans-serif';
+    ctx.font = '11px Inter, system-ui, sans-serif';
 
     // axes and grid
-    ctx.strokeStyle = '#e4e4e4';
-    ctx.fillStyle = '#888';
+    ctx.strokeStyle = THEME.grid;
+    ctx.fillStyle = THEME.axis;
     for (let e = -3; e <= 0; e++) {
       ctx.beginPath(); ctx.moveTo(L, Y(10 ** e)); ctx.lineTo(w - R, Y(10 ** e)); ctx.stroke();
       ctx.textAlign = 'right';
@@ -315,15 +321,15 @@ export class Virtual4CPlot {
     }
     const shown = features.filter((f) => f.type !== 'note').sort((a, b) => a.pos - b.pos);
     shown.forEach((f, k) => {
-      ctx.strokeStyle = f.type === 'gene' ? '#333' : '#e0a800';
+      ctx.strokeStyle = f.type === 'gene' ? THEME.gene : THEME.enhancer;
       ctx.setLineDash(f.pos === vp ? [] : [3, 3]);
       ctx.beginPath(); ctx.moveTo(X(f.pos), T); ctx.lineTo(X(f.pos), h - Bm); ctx.stroke();
       ctx.setLineDash([]);
-      ctx.fillStyle = f.type === 'gene' ? '#333' : '#a07800';
-      ctx.font = 'bold 10px system-ui, sans-serif';
+      ctx.fillStyle = f.type === 'gene' ? THEME.gene : THEME.enhancer;
+      ctx.font = '600 11px Inter, system-ui, sans-serif';
       // alternate label rows so neighbouring labels don't overlap
       ctx.fillText(f.pos === vp ? `★ ${f.label}` : f.label, X(f.pos), k % 2 ? T - 2 : T - 12);
-      ctx.font = '10px system-ui, sans-serif';
+      ctx.font = '11px Inter, system-ui, sans-serif';
     });
 
     const curve = (prof, color, width) => {
@@ -337,16 +343,16 @@ export class Virtual4CPlot {
       ctx.stroke();
       ctx.lineWidth = 1;
     };
-    if (this.reference) curve(this.reference.profile, '#9a9a9a', 2);
-    curve(profile, '#d6452a', 2);
+    if (this.reference) curve(this.reference.profile, THEME.ref, 2);
+    curve(profile, THEME.sim, 2.5);
 
     // legend
     ctx.textAlign = 'left';
-    ctx.font = '11px system-ui, sans-serif';
-    ctx.fillStyle = '#d6452a';
+    ctx.font = '12px Inter, system-ui, sans-serif';
+    ctx.fillStyle = THEME.sim;
     ctx.fillText('— current', L + 6, T + 14);
     if (this.reference) {
-      ctx.fillStyle = '#9a9a9a';
+      ctx.fillStyle = THEME.ref;
       ctx.fillText(`— ${this.reference.label}`, L + 70, T + 14);
     }
   }

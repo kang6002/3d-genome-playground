@@ -6,6 +6,11 @@ It is plain HTML, CSS and JavaScript, with no build step.
 
 ## Using it
 
+New here? Click **✨ Take the tour** (top right). It opens automatically on your first
+visit and explains cohesin, CTCF and contact maps in five short slides. The banner
+above the views always says which experiment is loaded and **what to look for**. Every
+panel and slider has a **?** tip in plain language.
+
 - **CTCF sites** on the track: *click* to flip, *drag* to move, *shift-click* to add,
   *right-click* to delete. Hovering shows the position, and the site or gene under the
   pointer.
@@ -190,6 +195,8 @@ the inversion raises it by about 1.8–2× while halving enhancer ↔ Gene B con
 | `js/track.js` | track drawing, CTCF mouse editing, and the kymograph |
 | `js/ui.js` | builds sliders and buttons from a list |
 | `js/rng.js` | seedable random numbers, for reproducible tests |
+| `js/theme.js` | the colors used by all canvases and the 3D view (the page colors are in `style.css`) |
+| `js/tour.js` | the welcome tour (a native `<dialog>` with five slides) |
 | `tests.html`, `tests/tests.js` | physics-invariant tests that run in the browser |
 
 ## JavaScript notes for Python people

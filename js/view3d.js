@@ -15,11 +15,12 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { FWD_COLOR, REV_COLOR, GENE_COLOR, ENHANCER_COLOR } from './track.js';
+import { THEME, rainbowHue } from './theme.js';
 
 const MAX_COHESINS = 64;
 const MAX_SITES = 64;
-const GREEN = new THREE.Color('#2a9d3a');
-const ORANGE = new THREE.Color('#ff8c00');
+const GREEN = new THREE.Color(THEME.leg);
+const ORANGE = new THREE.Color(THEME.captured);
 
 export class ChainView {
   constructor(container, { n, confinementRadius }) {
@@ -33,30 +34,31 @@ export class ChainView {
     this.renderer.setPixelRatio(window.devicePixelRatio);
     container.appendChild(this.renderer.domElement);
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color('#ffffff');
+    this.scene.background = new THREE.Color(THEME.bg);
+    this.scene.fog = new THREE.Fog(THEME.bg, confinementRadius * 3, confinementRadius * 6);   // depth cue
     this.camera = new THREE.PerspectiveCamera(40, 1, 0.1, 500);
     this.camera.position.set(0, 0, confinementRadius * 3.6);
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.enableDamping = true;   // smooth, slightly springy rotation
 
-    this.scene.add(new THREE.AmbientLight(0xffffff, 1.2));
-    const sun = new THREE.DirectionalLight(0xffffff, 2.0);
+    this.scene.add(new THREE.HemisphereLight(0xc7d2fe, 0x1e1b4b, 1.4));   // cool sky, violet ground
+    const sun = new THREE.DirectionalLight(0xffffff, 2.2);
     sun.position.set(10, 20, 15);
     this.scene.add(sun);
 
     // --- confinement sphere
     const cage = new THREE.Mesh(
       new THREE.SphereGeometry(confinementRadius, 24, 16),
-      new THREE.MeshBasicMaterial({ color: 0x999999, wireframe: true, transparent: true, opacity: 0.08 }));
+      new THREE.MeshBasicMaterial({ color: 0x8b9cc7, wireframe: true, transparent: true, opacity: 0.07 }));
     this.scene.add(cage);
 
     // --- beads
     this.beads = new THREE.InstancedMesh(
-      new THREE.SphereGeometry(0.5, 12, 8), new THREE.MeshStandardMaterial({ roughness: 0.6 }), n);
+      new THREE.SphereGeometry(0.5, 16, 12), new THREE.MeshStandardMaterial({ roughness: 0.35, metalness: 0.1 }), n);
     const color = new THREE.Color();
     for (let i = 0; i < n; i++) {
       // same hue mapping as the 1D track: 0° (red) → 300° (magenta)
-      color.setHSL((i / (n - 1)) * (300 / 360), 0.85, 0.5);
+      color.setHSL(rainbowHue(i, n) / 360, 0.85, 0.55);
       this.beads.setColorAt(i, color);
     }
     this.scene.add(this.beads);
@@ -64,7 +66,7 @@ export class ChainView {
     // --- backbone line
     this.lineGeom = new THREE.BufferGeometry();
     this.lineGeom.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3 * n), 3));
-    this.scene.add(new THREE.Line(this.lineGeom, new THREE.LineBasicMaterial({ color: 0x777777 })));
+    this.scene.add(new THREE.Line(this.lineGeom, new THREE.LineBasicMaterial({ color: 0x475569 })));
 
     // --- CTCF markers
     this.sites = new THREE.InstancedMesh(

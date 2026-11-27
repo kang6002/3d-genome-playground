@@ -4,6 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Loop Extrusion Playground</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
   <!-- Import map: lets our modules write `import * as THREE from 'three'` and have the
        browser fetch a pinned three.js version from a CDN (no npm needed). -->
@@ -17,86 +20,118 @@
   </script>
 </head>
 <body>
-  <header>
-    <h1>Loop extrusion playground</h1>
-    <p class="hint">
-      CTCF sites: <b>click</b> to flip · <b>drag</b> to move · <b>shift-click</b> to add · <b>right-click</b> to delete ·
-      <b>space</b> to pause.
-      <span class="legend"><i class="fwd">▶</i> forward (stops left-moving legs)
-      <i class="rev">◀</i> reverse (stops right-moving legs)
-      <i class="leg">●</i> cohesin leg <i class="cap">●</i> held by CTCF</span>
-    </p>
-    <details class="guide">
-      <summary>What am I looking at?</summary>
-      <ul>
-        <li><b>Track (top)</b>: a 1 Mb stretch of chromatin, colored red → magenta along its length. Cohesin
-          rings land on it and pull DNA through from both sides, growing a loop (grey arcs). A CTCF site stops a
-          leg only if its arrow points at the incoming leg, so loops get anchored between ▶ … ◀ pairs.</li>
-        <li><b>One cell in 3D</b>: the same fiber as a bead chain jiggling in a nucleus-like sphere. Cohesin rings
-          hold their two legs together, so the extruded stretch hangs off as a loop.</li>
-        <li><b>Contact map</b>: how often each pair of positions touches, averaged over many cells, like a Hi-C
-          experiment. Squares along the diagonal are TADs (domains); bright corner spots are loops anchored at
-          convergent CTCF pairs ("dots"); lines along domain edges are "stripes" from legs stuck at one CTCF site.</li>
-        <li><b>Kymograph</b>: the track over time (newest at the top), so you can see loops grow and stall.</li>
-        <li><b>P(s) / virtual 4C</b>: contact probability vs distance, or, for the enhancer presets, the contact
-          profile of one locus. Use the <b>Presets</b> on the right to explore known cases.</li>
-      </ul>
-    </details>
+  <header class="topbar">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 40 40" aria-hidden="true">
+        <defs>
+          <linearGradient id="lg" x1="0" x2="1">
+            <stop offset="0" stop-color="#ff5d6c"/><stop offset="0.5" stop-color="#34d399"/><stop offset="1" stop-color="#a78bfa"/>
+          </linearGradient>
+        </defs>
+        <path d="M4 30 C 10 30, 10 8, 20 8 S 30 30, 36 30" fill="none" stroke="url(#lg)" stroke-width="4" stroke-linecap="round"/>
+        <ellipse cx="20" cy="30" rx="6" ry="3.2" fill="none" stroke="#fbbf24" stroke-width="2.5"/>
+      </svg>
+      <div>
+        <h1>Loop Extrusion Playground</h1>
+        <p class="tagline">See how cohesin and CTCF fold DNA into loops and neighbourhoods, live.</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button id="play" class="primary">❚❚ Pause</button>
+      <button id="tour-btn">✨ Take the tour</button>
+    </div>
   </header>
+
+  <div class="banner" id="banner">
+    <div class="banner-kicker" id="banner-kicker">Experiment</div>
+    <div class="banner-title" id="banner-title"></div>
+    <div class="banner-look"><span class="eye">👀 Look for</span> <span id="banner-look"></span></div>
+    <div class="banner-actions" id="banner-actions"></div>
+  </div>
 
   <main>
     <section class="views">
-      <canvas id="track"></canvas>
+      <div class="card track-card">
+        <div class="card-head">
+          <h2><span class="num">1</span> The DNA fiber <span class="sub">1 Mb, colored start → end</span></h2>
+          <span class="tip" tabindex="0" data-tip="A 1-million-letter stretch of DNA, drawn as a line. Grey arcs are loops being pulled out by cohesin rings; the dots at their ends are cohesin's two 'legs' (green = moving, amber = stopped by CTCF). The arrows are CTCF sites: a leg stops only when the arrow points at it.">?</span>
+        </div>
+        <canvas id="track"></canvas>
+        <div class="legend">
+          <span><i style="color:var(--fwd)">▶</i> CTCF, stops legs coming from the right</span>
+          <span><i style="color:var(--rev)">◀</i> CTCF, stops legs coming from the left</span>
+          <span><i style="color:var(--leg)">●</i> cohesin leg moving</span>
+          <span><i style="color:var(--captured)">●</i> leg held by CTCF</span>
+        </div>
+      </div>
+
       <div class="row">
         <div class="card">
-          <div class="label"><b>One cell in 3D</b>: drag to rotate, scroll to zoom, right-drag to pan. Big red/blue beads are CTCF sites; rings are cohesins (orange = held by CTCF).</div>
+          <div class="card-head">
+            <h2><span class="num">2</span> One cell in 3D</h2>
+            <span class="tip" tabindex="0" data-tip="The same fiber as a chain of beads, jiggling inside a nucleus-like bubble. Rings are cohesins: they hold two beads together, so the stretch they've pulled through hangs off as a loop. Drag to rotate, scroll to zoom.">?</span>
+          </div>
           <div id="view3d"></div>
+          <p class="caption">Drag to rotate · scroll to zoom · big red/blue beads = CTCF · rings = cohesin</p>
         </div>
         <div class="card">
-          <div class="label map-head">
-            <span id="map-label"></span>
+          <div class="card-head">
+            <h2><span class="num">3</span> Contact map <span class="sub" id="map-sub">100 cells averaged</span></h2>
+            <span class="tip" tabindex="0" data-tip="Each pixel says how often two places on the fiber touch, averaged over many cells, like a Hi-C experiment. Both axes are the fiber (0–1000 kb). Bright squares along the diagonal = neighbourhoods (TADs). A bright spot at a square's corner = a loop held between two CTCF sites (a 'dot').">?</span>
           </div>
-          <div id="map-buttons" class="buttons small"></div>
+          <div id="map-buttons" class="chips"></div>
           <canvas id="map"></canvas>
+          <div class="colorbar" id="colorbar"><span id="cb-lo">rare contact</span><i id="cb-grad"></i><span id="cb-hi">frequent</span></div>
           <div id="map-hover" class="hover-line"></div>
           <div id="readout" class="readout"></div>
         </div>
       </div>
+
       <div class="row">
         <div class="card">
-          <div class="label">Kymograph: time runs downward, newest step at the top. Grey shows loops, green dots are legs, orange dots are legs held by CTCF.</div>
+          <div class="card-head">
+            <h2><span class="num">4</span> Time-lapse <span class="sub">kymograph</span></h2>
+            <span class="tip" tabindex="0" data-tip="The fiber over time: each row is one moment, newest at the top. Lighter bands are loops (V shapes as they grow outward). Vertical amber streaks are legs held at a CTCF site.">?</span>
+          </div>
           <canvas id="kymo"></canvas>
         </div>
         <div class="card">
-          <div class="label"><span id="plot-label"></span></div>
-          <div id="plot-buttons" class="buttons small"></div>
+          <div class="card-head">
+            <h2><span class="num">5</span> <span id="plot-title">Contact vs distance</span></h2>
+            <span class="tip" tabindex="0" id="plot-tip" data-tip="How quickly contacts fade with distance along the fiber (log–log scale). Loops make nearby contacts more common, flattening the curve.">?</span>
+          </div>
+          <div id="plot-buttons" class="chips"></div>
           <canvas id="ps"></canvas>
           <canvas id="v4c" hidden></canvas>
+          <p class="caption" id="plot-label"></p>
         </div>
       </div>
 
       <!-- shown once tools/export_region.py has exported at least one real region -->
-      <section id="compare" class="compare" hidden>
-        <h2>Compare with real Micro-C</h2>
+      <section id="compare" class="card compare" hidden>
+        <div class="card-head">
+          <h2><span class="num">6</span> Compare with real data <span class="sub">Micro-C from human cells</span></h2>
+          <span class="tip" tabindex="0" data-tip="A real contact map measured in human skin cells (HFF Micro-C), next to the simulation. Load the region's real CTCF sites into the simulation and see how much of the real pattern loop extrusion alone explains.">?</span>
+        </div>
         <div id="real-info" class="real-info"></div>
         <div class="cmp-body">
           <div class="row">
-            <div class="card">
-              <div class="label"><b>Simulation</b>: population average, in the same view mode as above (contacts or obs/exp).</div>
+            <div>
+              <div class="mini-title">Simulation</div>
               <canvas id="cmp-sim" class="cmp-map"></canvas>
             </div>
-            <div class="card">
-              <div class="label"><b>Real</b>: <select id="real-select"></select> Ticks mark CTCF motifs (▶ red, ◀ blue).</div>
+            <div>
+              <div class="mini-title">Real · <select id="real-select"></select></div>
               <canvas id="cmp-real" class="cmp-map"></canvas>
             </div>
           </div>
           <div class="row">
-            <div class="card">
+            <div>
               <div id="cmp-score" class="cmp-score"></div>
               <div id="cmp-controls" class="cmp-controls"></div>
             </div>
-            <div class="card">
-              <div class="label">P(s): red = simulation, grey = real data (scaled to match at 10 kb).</div>
+            <div>
+              <div class="mini-title">Contact vs distance: <span style="color:var(--sim)">simulation</span> · <span style="color:var(--ref)">real</span></div>
               <canvas id="cmp-ps"></canvas>
             </div>
           </div>
@@ -105,11 +140,11 @@
     </section>
 
     <aside class="panel">
-      <div class="section-title">Presets</div>
+      <div class="panel-title">Experiments</div>
       <div id="presets"></div>
-      <div id="preset-desc" class="preset-desc"></div>
-      <div class="section-title">Simulation</div>
-      <div id="buttons" class="buttons"></div>
+
+      <div class="panel-title">Controls</div>
+      <div id="buttons" class="chips"></div>
       <div id="controls"></div>
       <details class="section">
         <summary>Live numbers</summary>
@@ -117,6 +152,23 @@
       </details>
     </aside>
   </main>
+
+  <footer class="footer">
+    Model after Fudenberg et al. 2016 (Cell Reports) · real data: Krietenstein et al. 2020, ENCODE ·
+    <a href="tests.html">physics tests</a>
+  </footer>
+
+  <!-- welcome tour (a native <dialog>: the browser handles focus and the dark backdrop) -->
+  <dialog id="tour" class="tour">
+    <div id="tour-body"></div>
+    <div class="tour-nav">
+      <div id="tour-dots" class="tour-dots"></div>
+      <div>
+        <button id="tour-skip">Skip</button>
+        <button id="tour-next" class="primary">Next</button>
+      </div>
+    </div>
+  </dialog>
 
   <!-- type="module" enables import/export between files -->
   <script type="module" src="js/main.js"></script>

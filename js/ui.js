@@ -1,17 +1,22 @@
 // Builds the control panel (sliders + buttons) from a simple description list.
 //
-// Each slider spec: { id, label, min, max, step, value, format(v) → string, onInput(v) }.
+// Each slider spec: { id, label, min, max, step, value, format(v) → string, onInput(v) },
+// plus optional `sci` (the technical term, shown small) and `tip` (shown on the "?").
 // Building the HTML from data keeps index.html short and every control consistent.
 
 export function buildSliders(container, specs) {
   const controls = {};
   for (const spec of specs) {
-    const row = document.createElement('label');
+    const row = document.createElement('div');
     row.className = 'slider';
     // Template literals (backticks) allow ${…} interpolation, like Python f-strings.
+    // (Tips are our own fixed text, so putting them into HTML is safe.)
     row.innerHTML = `
-      <span class="name">${spec.label}</span>
-      <input type="range" min="${spec.min}" max="${spec.max}" step="${spec.step}" value="${spec.value}">
+      <span class="name">${spec.label}
+        ${spec.sci ? `<span class="sci">${spec.sci}</span>` : ''}
+        ${spec.tip ? `<span class="tip" tabindex="0" data-tip="${spec.tip}">?</span>` : ''}</span>
+      <input type="range" min="${spec.min}" max="${spec.max}" step="${spec.step}" value="${spec.value}"
+        aria-label="${spec.label}">
       <span class="value"></span>`;
     const input = row.querySelector('input');
     const out = row.querySelector('.value');
